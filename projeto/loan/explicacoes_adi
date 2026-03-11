@@ -1,0 +1,257 @@
+PROJETO ADI
+
+metodologia utilizada: CRISP_DM
+
+- dataset1: loan
+    CLASSIFICAÇÃO:
+	-> atributo de decisão: loan_status (Rejected, Approved, Pending)
+	
+	
+	-> Tratamento 1: 
+		- depois da análise de Rank Correlation removemos a coluna tax
+		- removemos também a coluna person_name
+		- filtramos idades até 90
+		- removemos todos os salários = 0
+		- rule engine para os atributos nominais
+		- tratamento das datas e idades
+			- filtrar idade e data para verificar se coincidem
+			- java snippet para corrigir datas que não existem (dias 31, etc..)
+			- verificar se as idades estão calculas corretamente com date&time difference e column comparator
+			- transposta para corrigir os missing values (next value)
+			- juntar coluna correta das idades
+			
+		- tratamento do salário(person_income) através da média das idades (groupby)
+
+
+	-> Tratamento 2:
+		- missing values do salário tratados com a expressão: person_income = loan_amount / loan_percent_income - usando java snippet
+		- validar loan_percent_income: como é percentagem tem de ser menor/= a 1
+		
+		
+	-> Tratamento 3:
+		- missing values do salário com a média das idades
+		- missing values do loan_amount com a média do loan_intent (??)
+		
+		
+	-> Tratamento 4:
+		- missing values do salãrio com a média das idades
+		- removemos as colunas do género e da educação (conclusão tirada a partir de rank correlaion)
+		- missing values do loan_amount com a média do loan_intent
+		- missing values do person_emp_exp com a média das idades
+		- previous_loan => nominal para int
+		- missing values de cb_person_cred_hist_length com a média das idades
+		
+		
+	-> Tratamento 5:
+		- tudo igual a 4 mas removemos também a coluna loan_percent_intent
+		- missing values do credit score com a média do person_emp_exp (rank correlation)
+		
+		
+	-> Tratamento 6:
+		- tudo igual a 5 mas com tratamento de outliers
+		- substituir os do credit_score com o valor mais próximo
+		- idade com máx de 60, person_emp_exp com máximo de 40, salário com máx de 511000
+		- remover os outliers de loan_int_rate e cb_person_cred_hist_length
+		- remover colunas person_emp_exp, cb_person_cred_hist_length, credit_score, person_age  (rank correlation) 
+		
+		
+	-> Tratamento 7 (classificação final):
+		- remover colunas tax e person_name
+		- filtar idade até 90 anos
+		- rule engine para os atributos nominais
+		- tratamento de datas e idades (igual a 1)
+		- corrigir loan_percent_income para não exceder 1
+		- missing values do person_income, loan_amount e loan_percent_income com expressão:  person_income = loan_amount / loan_percent_income (com java snippet e depois missing values para os casos 
+		em que há mais que um dos 3 valores em falta)
+		- remover missing values do credit_score
+		- missing values do person_emp_exp com a média das idades
+		- remover missing values de loan_int_rate
+		- missing values do cb_person_cred_hist_length com a média das idades
+		- outliers
+		- remover as colunas da idade, género, educação, person_emp_exp, cb_person_cred_hist_length, credit score, loan_amount e loan_intent
+
+		
+		
+---------- MODELOS PARA O ULTIMO TRATAMENTO (7)
+		- DECISION TREE LEARNER 
+			(min number = 2 , number records = 10000 , threads = 8):
+				- gini index , no prunning - 52,469%   		, time = 2735                                                   89,293%
+				- gini index , mdl - 60,491%  			, time = 4386							90,975%
+				- gain ratio , no prunning - stackoverflow									89,19%
+				- gain ratio , mdl - 61,487%			, time = 41976							90,734%
+				
+			(min number = 10 , number records = 100000 , threads = 8):
+				- gini index , no prunning - 54,042%	, time = 								90,151%
+				- gini index , mdl - 60,746%		, time =								91,043%
+				- gain ratio , no prunning - 54,714%	, time =								90,113%
+				- gain ratio , mdl - 61,51%		, time =								90,975%
+				
+			(min number = 100 , number records = 1000000 , threads = 8):
+				- gini index , no prunning - 59,843%										90,185%
+				- gini index , mdl - 60,931%											90,494%
+				- gain ratio , no prunning - 59,426%										90,426%
+				- gain ratio , mdl - 61,024%											90,7%
+				
+			(min number = 1000 , number records = 1000000 , threads = 8):
+				- gini index , no prunning - 60,699%										89,019%
+				- gini index , mdl - 60,723%											89,019%
+				- gain ratio , no prunning - 60,676%										89,121%
+				- gain ratio , mdl - 60,676%											89,121%
+				
+				
+		- DECISION TREE LEARNER COM X-PARTITIONER				
+			(min number = 2 , number records = 10000 , threads = 8 , partitioner = 20):
+				- gini index , no prunning - 51,521%										89,409%
+				- gini index , mdl - 59,464%											91,11%
+				- gain ratio , no prunning - erro										89,322%
+				- gain ratio , mdl - 60,2%											90,576%
+				
+			(min number = 10 , number records = 10000 , threads = 8 , partitioner = 10):
+				- gini index , no prunning - 53,389%										89,345%
+				- gini index , mdl - 59,109%											91,132%
+				- gain ratio , no prunning - 53,479%										89,468%
+				- gain ratio , mdl - 60,349%											90,523%
+				
+			(min number = 10 , number records = 10000 , threads = 8 , partitioner = 20):
+				- gini index , no prunning - 53,364%										90,173%
+				- gini index , mdl - 59,229%											91,043%
+				- gain ratio , no prunning - 53,812%										90,031%
+				- gain ratio , mdl - 60,233%											90,944%
+				
+			(min number = 50 , number records = 10000 , threads = 8 , partitioner = 10):
+				- gini index , no prunning - 57,667%										90,629%
+				- gini index , mdl - 60,095%											90,785%
+ 				- gain ratio , no prunning - 58,644%										90,718%
+				- gain ratio , mdl - 60,367%											90,895%
+				
+			(min number = 50 , number records = 10000 , threads = 8 , partitioner = 20):
+				- gini index , no prunning - 58,002%										90,774%
+				- gini index , mdl - 60,13%											90,852%
+ 				- gain ratio , no prunning - 58,501%										90,863%
+				- gain ratio , mdl - 60,334%											90,955%
+				
+			(min number = 100 , number records = 10000 , threads = 8 , partitioner = 10):
+				- gini index , no prunning - 59,403%										90,375%
+				- gini index , mdl - 59,998%											90,364%
+ 				- gain ratio , no prunning - 59,542%										90,52%
+				- gain ratio , mdl - 60,16%											90,474%
+				
+			(min number = 100 , number records = 10000 , threads = 8 , partitioner = 20):
+				- gini index , no prunning - 59,420%										90,47%
+				- gini index , mdl - 60,04%											90,392%
+ 				- gain ratio , no prunning - 59,836%										90,484%
+				- gain ratio , mdl - 60,269%											90,452%
+
+
+		- RANDOM FOREST LEARNER
+			(sem limites , seed = 1746657170284):
+				- information gain ratio - 60,885%											91,764%						
+				- information gain - 61,255%												91,764%
+				- gini index - 60,792%													91,97%
+				
+			(tree depth = 10 , minimum node size = 1 , number of models = 100)
+				- information gain ratio - 61,672%											91,558%
+				- informatio gain - 61,51%												91,489%
+				- gini index - 61,44%													91,592%
+				
+			(tree depth = , minimum node size = , number of models =) - aumentando / diminuindo a percentagem diminuía
+			
+			
+		- RANDOM FOREST LEARNER COM X-PARTITIONER
+			(sem limites , seed = 1746657170284 , partitioner = 20):
+				- information gain ratio - 60,301%											91,404%
+				- information gain - 60,41%												91,309%
+				- gini index - 60,151%													91,429%
+				
+			(sem limites , seed = 1746657170284 , partitioner = 10):
+				- information gain ratio - 60,393%											91,393%
+				- information gain - 60,306%												91,287%
+				- gini index - 60,172%													91,294%
+				
+			(tree depth = 40 , minimum node size = 20 , number of models = 100 , partitioner = 10)
+				- information gain ratio - 60,457%											91,011%
+				- informatio gain - 60,417%												91,043%
+				- gini index - 60,426%													91,047%
+				
+			(tree depth = 40 , minimum node size = 20 , number of models = 100 , partitioner = 20)
+				- information gain ratio - 60,532%											91,029%
+				- informatio gain - 60,426%												91,001%
+				- gini index - 60,433%													90,983%
+			
+			
+		- NAIVE BAYES LEARNER
+			(probabilidade = 0.0001 , minimun standard = 0.0001 , threshold standard = 0 , max number unique nominal = 20) - 49,884%					74,262%
+			(probabilidade = 0.1    , minimun standard = 0.1    , threshold standard = 0 , max number unique nominal = 20) - 54,261%    					80,748%
+			(probabilidade = 1      , minimun standard = 1      , threshold standard = 0 , max number unique nominal = 20) - 53.914%					79,89%
+
+	
+		- NAIVE BAYES LEARNER COM X-PARTITIONER
+			(probabilidade = 0.1    , minimun standard = 0.1    , threshold standard = 0 , max number unique nominal = 20 , partitioner = 10) - 53,061%			80,258%
+			(probabilidade = 0.1    , minimun standard = 0.1    , threshold standard = 0 , max number unique nominal = 20 , partitioner = 20) - 53,047%			80,247%
+			(probabilidade = 0.1    , minimun standard = 0.1    , threshold standard = 0 , max number unique nominal = 20 , partitioner = 5)  - 53,082%			80,265%
+			(probabilidade = 0.1    , minimun standard = 0.1    , threshold standard = 0 , max number unique nominal = 50 , partitioner = 5)  - 53,124%			80,254%
+			
+			
+		- LOGISTIC REGRESSION LEARNER - 50,88%  (epochs = 10000)
+			
+		- RProp MLP LEARNER - 60,051%
+	
+	
+	REGRESSÃO:
+	   -> atributo de decisão: loan_status (Pending = 0 , Approved = 1 , Rejected = 2)
+	   
+	   -> Tratamento final:
+	   		- igual a classificação mas no final modificamos os atributos nominais para número (person_home_ownership ) através de One to Many (One Hot Encoding)
+	   		
+	   	
+---------- MODELOS PARA O TRATAMENTO
+		- LINEAR REGRESSION LEARNER
+			(first row = 1 , row count = 20000) 	
+				- R² = 0,459 
+				- MAE = 0,254
+				- MSE = 0,098
+				- RMSE = 0,314
+				
+		- SIMPLE REGRESSION TREE LEARNER
+			(sem limites , XGBoost)
+				- R2 = 0,395
+				- MAE = 0,11
+				- MSE = 0,11
+				- RMSE = 0,332
+				
+			(sem limites , Surrogate)
+				- R2 = 0,395
+				- MAE = 0,11
+				- MSE = 0,11
+				- RMSE = 0,331
+				
+			(number levels = 4 , minimum split node = 5 , minimum node size = 1 , XGBoost)
+				- R2 = 0,602
+				- MAE = 0,147
+				- MSE = 0,072
+				- RMSE = 0,269
+				
+			
+		- TREE ENSEMBLE LEARNER (REGRESSION)
+			(number levels = 8 , minimum split node = 10 , minimum node size = 1)
+				- R2 = 0,636
+				- MAE = 0,162
+				- MSE = 0,066
+				- RMSE = 0,258
+				
+		- RANDOM FOREST LEARNER (REGRESSION)
+			(number levels = 10 , minimum node size = 5 , number models = --)
+				- R2 = 0,647
+				- MAE = 0,15
+				- MSE = 0,064
+				- RMSE = 0,253
+			   
+			   
+			   
+			   
+			   
+			   
+			   
+			   
+			   
+			   
